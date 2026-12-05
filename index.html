@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리 가족 장보기 목록</title>
+</head>
+<body>
+  <main>
+    <h1>우리 가족 장보기 목록</h1>
+
+    <form id="add-form">
+      <label for="item-input">살 것</label>
+      <input id="item-input" type="text" maxlength="100" autocomplete="off">
+      <!-- 추가 동작은 2단계에서 연결한다. 그때 type="submit"으로 바꾼다. -->
+      <button id="add-button" type="button">추가</button>
+    </form>
+
+    <ul id="item-list"></ul>
+  </main>
+</body>
+</html>
