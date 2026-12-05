@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 현재 상태
 
-가족용 장보기 목록 웹앱. 2026-12-05 기준으로 **문서만 있고 코드는 없다.**
+가족용 장보기 목록 웹앱. 2026-12-05 기준으로 1단계 코드(`index.html`, `api.php`)를 작성해 배포했지만 **배포 주소에서 파일이 열리지 않는다** (`/` 403, 파일 404). 1단계는 미완료다.
 
 - [PRD.md](PRD.md): 요구사항의 기준. 기능(F1~F4), 입력 규칙, 데이터, 권한, 범위 밖 항목
 - [STEPS.md](STEPS.md): 뼈대 → 기능 → 디자인 → 점검 4단계 체크리스트. 단계마다 "다음 단계로 가는 조건"을 확인하고, 끝난 항목은 체크한다
@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 빌드, 린트, 테스트 도구는 없다. 2026-12-05에 확인했을 때 이 PC의 PATH에 `php`와 `node`가 없었다. 서버 코드는 배포해서 확인하며, 점검 항목은 STEPS.md 4단계를 따른다.
 
-## 구조 (계획)
+## 구조 (2단계 이후는 계획)
 
 `index.html` (HTML·CSS·JS 한 파일) → `api.php` (PHP 8.2) → cafe24 MySQL `shopping` 테이블
 
@@ -31,7 +31,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 배포나 변경 도구를 호출하기 전에 프로젝트명과 작업 요약을 알리고 "진행할까요?"로 확인받는다. 조회는 바로 해도 된다.
 - 상세 규칙은 커넥터의 `_deployment_guide` 도구로 확인한다.
-- 2026-12-05 기준 프로젝트는 없고 빈 공간 `space_01`(free)이 있다. 최초 배포 전 `list_my_spaces`와 `list_my_projects`로 다시 확인한다.
+- 프로젝트 `jangho01-day05-shoppinglist` (공간 `space_01`, free). `source`는 github, PHP + MySQL이다. 주소: https://jangho01-day05-shoppinglist.mycafe24.ai
+- 코드는 GitHub `main`에서 가져가므로 `external_repo`의 `repo_update`로 다시 배포한다.
+- 배포 상태가 `success`여도 파일이 안 열릴 수 있으니 주소를 직접 확인한다.
 - 업데이트 전에 `get_project_status`로 런타임과 `source`(internal/github)를 확인하고 그에 맞는 도구를 쓴다.
 - 업데이트하려고 삭제 후 재배포하지 않는다. `force=true`는 데이터가 전부 삭제되므로 경고하고 확인받아야 한다.
 - Dockerfile이나 docker-compose는 만들지 않는다.
