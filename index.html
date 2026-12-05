@@ -4,6 +4,149 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>우리 가족 장보기 목록</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f4;
+      --card: #ffffff;
+      --text: #1f2421;
+      --line: #c9cec9;
+      --accent: #1f7a4d;
+      --danger: #b3261e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    /* PC에서는 폭을 제한해 가운데에 둔다. */
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 1.4rem;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    form label {
+      width: 100%;
+      font-weight: 600;
+    }
+
+    /* 글자 크기가 16px 이상이어야 아이폰에서 입력할 때 화면이 확대되지 않는다. */
+    input[type="text"],
+    button {
+      min-height: 48px;
+      border-radius: 10px;
+      font: inherit;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: inherit;
+    }
+
+    button {
+      flex-shrink: 0;
+      min-width: 64px;
+      padding: 0 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    #add-button {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    #message {
+      min-height: 1.5em;
+      margin: 8px 0;
+      color: var(--danger);
+      font-size: 0.9rem;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 4px 8px 4px 4px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+    }
+
+    /* 이름을 포함한 줄 전체를 눌러 체크할 수 있다. */
+    li label {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      min-height: 52px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    li input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    li span {
+      min-width: 0;
+      overflow-wrap: anywhere; /* 긴 이름은 줄바꿈한다. */
+    }
+
+    li button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--danger);
+    }
+
+    /* 산 것은 흐리게 보여준다. 삭제 버튼은 그대로 둔다. */
+    li.checked label {
+      opacity: 0.4;
+    }
+  </style>
 </head>
 <body>
   <main>
@@ -79,7 +222,7 @@
         name.textContent = item.name; // 글자 그대로 보여준다.
 
         const label = document.createElement('label');
-        label.append(checkbox, ' ', name);
+        label.append(checkbox, name);
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
@@ -90,7 +233,8 @@
         });
 
         const row = document.createElement('li');
-        row.append(label, ' ', deleteButton);
+        row.classList.toggle('checked', item.checked);
+        row.append(label, deleteButton);
         return row;
       }));
     }
