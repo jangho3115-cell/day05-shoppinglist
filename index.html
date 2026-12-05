@@ -12,11 +12,114 @@
     <form id="add-form">
       <label for="item-input">살 것</label>
       <input id="item-input" type="text" maxlength="100" autocomplete="off">
-      <!-- 추가 동작은 2단계에서 연결한다. 그때 type="submit"으로 바꾼다. -->
-      <button id="add-button" type="button">추가</button>
+      <button id="add-button" type="submit">추가</button>
     </form>
+
+    <p id="message" role="status"></p>
 
     <ul id="item-list"></ul>
   </main>
+
+  <script>
+    const form = document.getElementById('add-form');
+    const input = document.getElementById('item-input');
+    const addButton = document.getElementById('add-button');
+    const message = document.getElementById('message');
+    const list = document.getElementById('item-list');
+
+    // 마지막으로 서버에서 받은 목록
+    let items = [];
+    // 요청을 한 번에 하나씩 보내 응답 순서가 뒤바뀌지 않게 한다.
+    let queue = Promise.resolve();
+
+    async function callApi(body) {
+      const options = body
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+        : { cache: 'no-store' };
+      const response = await fetch('api.php', options);
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.items)) {
+        throw new Error(data.error);
+      }
+      return data.items;
+    }
+
+    // 성공하면 true, 실패하면 알림을 띄우고 false를 돌려준다.
+    function send(body, failMessage) {
+      const result = queue.then(async () => {
+        try {
+          items = await callApi(body);
+          message.textContent = '';
+          render();
+          return true;
+        } catch (error) {
+          console.error(error);
+          message.textContent = failMessage;
+          render(); // 저장되지 않은 체크 표시를 되돌린다.
+          return false;
+        }
+      });
+      queue = result;
+      return result;
+    }
+
+    function render() {
+      list.replaceChildren(...items.map((item) => {
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = item.checked;
+        checkbox.addEventListener('change', () => {
+          send(
+            { action: 'check', id: item.id, checked: checkbox.checked },
+            '체크를 저장하지 못했습니다. 다시 시도해 주세요.'
+          );
+        });
+
+        const name = document.createElement('span');
+        name.textContent = item.name; // 글자 그대로 보여준다.
+
+        const label = document.createElement('label');
+        label.append(checkbox, ' ', name);
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = '삭제';
+        deleteButton.addEventListener('click', () => {
+          deleteButton.disabled = true;
+          send({ action: 'delete', id: item.id }, '삭제하지 못했습니다. 다시 시도해 주세요.');
+        });
+
+        const row = document.createElement('li');
+        row.append(label, ' ', deleteButton);
+        return row;
+      }));
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const typed = input.value;
+      if (/^[\s\p{Z}\p{Cf}]*$/u.test(typed)) {
+        message.textContent = '살 것을 입력해 주세요.';
+        input.focus();
+        return;
+      }
+
+      addButton.disabled = true; // 두 번 눌러 중복 저장되는 것을 막는다.
+      const saved = await send(
+        { action: 'add', name: typed },
+        '저장하지 못했습니다. 다시 시도해 주세요.'
+      );
+      addButton.disabled = false;
+
+      // 실패하면 다시 시도할 수 있게 입력한 글자를 남긴다.
+      if (saved && input.value === typed) {
+        input.value = '';
+      }
+      input.focus();
+    });
+
+    send(null, '목록을 불러오지 못했습니다. 새로고침해 주세요.');
+  </script>
 </body>
 </html>
