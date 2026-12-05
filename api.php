@@ -11,12 +11,13 @@ function respond(int $status, array $body): void
 
 function listItems(PDO $pdo): array
 {
-    $rows = $pdo->query('SELECT id, name, checked FROM shopping ORDER BY id')->fetchAll();
+    $rows = $pdo->query('SELECT id, name, quantity, checked FROM shopping ORDER BY id')->fetchAll();
 
     return array_map(static function (array $row): array {
         return [
             'id' => (int) $row['id'],
             'name' => $row['name'],
+            'quantity' => (int) $row['quantity'],
             'checked' => (bool) $row['checked'],
         ];
     }, $rows);
@@ -32,6 +33,7 @@ if ($method !== 'GET' && $method !== 'POST') {
 // 입력 검사는 DB에 접속하기 전에 끝낸다.
 $action = null;
 $name = '';
+$quantity = 1;
 $id = 0;
 $checked = false;
 
@@ -57,6 +59,11 @@ if ($method === 'POST') {
         $name = preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $name);
         if (!preg_match('/^.{1,100}$/su', $name)) {
             respond(400, ['error' => '100자까지 입력할 수 있습니다.']);
+        }
+        // 수량을 보내지 않으면 1로 한다. (배포 전에 열어 둔 화면에서도 추가되게)
+        $quantity = $input['quantity'] ?? 1;
+        if (!is_int($quantity) || $quantity < 1 || $quantity > 999) {
+            respond(400, ['error' => '수량은 1부터 999까지 입력할 수 있습니다.']);
         }
     } elseif ($action === 'check' || $action === 'delete') {
         $id = $input['id'] ?? null;
@@ -92,13 +99,26 @@ try {
         'CREATE TABLE IF NOT EXISTS shopping (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             name VARCHAR(100) NOT NULL,
+            quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
             checked BOOLEAN NOT NULL DEFAULT FALSE,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ) DEFAULT CHARSET=utf8mb4'
     );
 
+    // 예전에 만든 테이블에는 수량 열을 한 번만 추가한다. 기존 항목의 수량은 1이 된다.
+    if (!$pdo->query("SHOW COLUMNS FROM shopping LIKE 'quantity'")->fetch()) {
+        try {
+            $pdo->exec('ALTER TABLE shopping ADD COLUMN quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1 AFTER name');
+        } catch (PDOException $e) {
+            // 1060: 동시에 들어온 다른 요청이 먼저 추가한 경우
+            if (($e->errorInfo[1] ?? null) !== 1060) {
+                throw $e;
+            }
+        }
+    }
+
     if ($action === 'add') {
-        $pdo->prepare('INSERT INTO shopping (name) VALUES (?)')->execute([$name]);
+        $pdo->prepare('INSERT INTO shopping (name, quantity) VALUES (?, ?)')->execute([$name, $quantity]);
     } elseif ($action === 'check') {
         $pdo->prepare('UPDATE shopping SET checked = ? WHERE id = ?')->execute([(int) $checked, $id]);
     } elseif ($action === 'delete') {

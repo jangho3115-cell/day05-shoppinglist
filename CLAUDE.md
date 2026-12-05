@@ -23,7 +23,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 브라우저는 DB에 직접 접속하지 않는다. `api.php`가 유일한 통로이고 읽기·추가·체크·삭제만 허용한다.
 - 로그인이 없다. 주소를 아는 사람은 누구나 네 가지 동작을 할 수 있다.
-- `shopping` 테이블이 없으면 `api.php`가 만든다.
+- `shopping` 테이블이 없으면 `api.php`가 만든다. 이미 있는 테이블의 구조는 `api.php`의 `ALTER TABLE` 코드로 바꾼다 (`CREATE TABLE` 정의만 고쳐서는 바뀌지 않는다).
+- 수량 열 `quantity`(1~999)는 2026-12-05에 코드에 추가했고 배포 전이다. 배포하기 전까지 서버와 DB에는 없다.
 - 읽기는 `GET`, 변경은 `POST` JSON(`action`: `add`/`check`/`delete`)이다. 모든 성공 응답은 최신 목록 `{"items":[...]}`이고, 화면은 그 목록으로 다시 그린다.
 - `POST`는 `Content-Type: application/json`만 받는다.
 - DB 접속 정보는 서버가 주입하는 환경변수 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`(`DB_USERNAME` 아님), `DB_PASSWORD`만 쓴다. `.env`나 코드에 적지 않는다.

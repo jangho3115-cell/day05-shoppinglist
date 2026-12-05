@@ -53,19 +53,37 @@
 
     /* 글자 크기가 16px 이상이어야 아이폰에서 입력할 때 화면이 확대되지 않는다. */
     input[type="text"],
+    input[type="number"],
     button {
       min-height: 48px;
       border-radius: 10px;
       font: inherit;
     }
 
-    input[type="text"] {
-      flex: 1;
-      min-width: 0;
+    input[type="text"],
+    input[type="number"] {
       padding: 0 12px;
       border: 1px solid var(--line);
       background: var(--card);
       color: inherit;
+    }
+
+    /* 살 것 입력칸은 한 줄을 다 쓰고, 수량과 [추가]는 다음 줄에 둔다. */
+    input[type="text"] {
+      width: 100%;
+    }
+
+    form label[for="quantity-input"] {
+      width: auto;
+      align-self: center;
+    }
+
+    input[type="number"] {
+      width: 96px;
+    }
+
+    #add-button {
+      margin-left: auto;
     }
 
     button {
@@ -136,6 +154,12 @@
       overflow-wrap: anywhere; /* 긴 이름은 줄바꿈한다. */
     }
 
+    li span.quantity {
+      flex-shrink: 0;
+      margin-left: auto;
+      font-weight: 600;
+    }
+
     li button {
       border: 1px solid var(--line);
       background: var(--card);
@@ -152,9 +176,11 @@
   <main>
     <h1>우리 가족 장보기 목록</h1>
 
-    <form id="add-form">
+    <form id="add-form" novalidate>
       <label for="item-input">살 것</label>
       <input id="item-input" type="text" maxlength="100" autocomplete="off">
+      <label for="quantity-input">수량</label>
+      <input id="quantity-input" type="number" min="1" max="999" step="1" value="1" inputmode="numeric">
       <button id="add-button" type="submit">추가</button>
     </form>
 
@@ -166,6 +192,7 @@
   <script>
     const form = document.getElementById('add-form');
     const input = document.getElementById('item-input');
+    const quantityInput = document.getElementById('quantity-input');
     const addButton = document.getElementById('add-button');
     const message = document.getElementById('message');
     const list = document.getElementById('item-list');
@@ -221,8 +248,12 @@
         const name = document.createElement('span');
         name.textContent = item.name; // 글자 그대로 보여준다.
 
+        const quantity = document.createElement('span');
+        quantity.className = 'quantity';
+        quantity.textContent = `${item.quantity}개`;
+
         const label = document.createElement('label');
-        label.append(checkbox, name);
+        label.append(checkbox, name, quantity);
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
@@ -249,9 +280,16 @@
         return;
       }
 
+      const quantity = Number(quantityInput.value);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+        message.textContent = '수량은 1부터 999까지 입력해 주세요.';
+        quantityInput.focus();
+        return;
+      }
+
       addButton.disabled = true; // 두 번 눌러 중복 저장되는 것을 막는다.
       const saved = await send(
-        { action: 'add', name: typed },
+        { action: 'add', name: typed, quantity },
         '저장하지 못했습니다. 다시 시도해 주세요.'
       );
       addButton.disabled = false;
@@ -259,6 +297,7 @@
       // 실패하면 다시 시도할 수 있게 입력한 글자를 남긴다.
       if (saved && input.value === typed) {
         input.value = '';
+        quantityInput.value = '1';
       }
       input.focus();
     });
